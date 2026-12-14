@@ -343,12 +343,31 @@ function defaultDB(){
       desc:'示例队伍；录入比赛后，传盘数据与战术记录会自动存入此处。', playbook:[], matches:[] }
   }};
 }
+function migrateDB(d){
+  if(!d||!d.teams) return d;
+  const groups={};
+  for(const t of Object.values(d.teams)){
+    t.matches=t.matches||[];
+    for(const m of t.matches){
+      m.passes=m.passes||0; m.completions=m.completions||0; m.tactics=m.tactics||[];
+      const sig=[[t.id,m.opp].sort().join('~'),m.date,m.videoUrl||''].join('|');
+      (groups[sig]=groups[sig]||[]).push({ m, tid:t.id });
+    }
+  }
+  for(const list of Object.values(groups)){
+    const lo=[], hi=[];
+    list.forEach(({m,tid})=>{ const [a,b]=[tid,m.opp].sort(); (tid===a?lo:hi).push(m); });
+    lo.forEach((m,k)=>{ const partner=hi[k]; const id=m.id||(partner&&partner.id)||uid(); m.id=id; if(partner) partner.id=id; });
+  }
+  return d;
+}
 function loadDB(){
-  try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); if(d&&d.teams) return d; } }catch(e){}
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); if(d&&d.teams) return migrateDB(d); } }catch(e){}
   return defaultDB();
 }
 function saveDB(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
 let DB = loadDB();
+saveDB();
 
 /* ---------- 后端 API（可选连接；未连接时回退本地 localStorage） ---------- */
 /* 部署后端后，可把 window.__API_BASE__ 设为后端地址，例如 'https://your-backend.example.com' */
@@ -409,6 +428,7 @@ function removeMatchPair(id){
   return true;
 }
 function deleteMatch(id){
+  if(!findMatch(id)){ alert('比赛记录不存在或已被删除'); router(); return; }
   if(!confirm('确定撤销并删除这场比赛记录吗？该操作会同时从两队数据库移除。')) return;
   removeMatchPair(id); router();
 }
@@ -522,11 +542,11 @@ function renderTeam(id){
             return `<tr>
               <td>${m.date}</td>
               <td class="link" onclick="location.hash='#/team/${m.opp}'">${opp?opp.name:m.opp}</td>
-              <td>${m.scoreFor} : ${m.scoreAgainst}</td>
+              <td>${m.scoreFor==null?'–':m.scoreFor} : ${m.scoreAgainst==null?'–':m.scoreAgainst}</td>
               <td>${m.completions}/${m.passes}</td>
               <td>${pct(m.passes?m.completions/m.passes:null)}</td>
               <td>${(m.tactics||[]).map(x=>`<span class="tag-mini">${x.name}</span>`).join('')||'–'}</td>
-              <td class="row-actions">${m.id?`<button class="btn-mini" onclick="editMatch('${m.id}')">编辑</button><button class="btn-mini danger" onclick="deleteMatch('${m.id}')">撤销</button>`:'–'}</td>
+              <td class="row-actions"><button class="btn-mini" onclick="editMatch('${m.id}')">编辑</button><button class="btn-mini danger" onclick="deleteMatch('${m.id}')">撤销</button></td>
             </tr>`;}).join('')}
         </table>` : `<p class="note">还没有比赛记录，去录入一场吧。</p>`}
       </div>
