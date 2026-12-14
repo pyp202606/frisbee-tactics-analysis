@@ -17,6 +17,8 @@ export function newMatch({ videoUrl, teamA, teamB, note = '' }) {
   return {
     id: newId('m'),
     videoUrl: videoUrl || '',
+    videoFile: '', // 上传到本地的视频文件路径（后端分析用）
+    summary: null, // CV 管线回写的帧/人数/传盘等概要
     note,
     status: 'pending',
     teamA,

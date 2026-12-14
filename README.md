@@ -6,7 +6,7 @@
 ## 功能 Features
 
 - **队伍数据库 Team Database**：列出所有队伍，卡片显示场次、传盘成功率、战术手册数量。
-- **提交比赛视频 Match Submission**：填写视频链接与双方队名；队伍不存在自动建库，已存在则并入其档案。
+- **提交比赛视频 Match Submission**：填写双方队名，可粘贴链接或直接上传视频文件；队伍不存在自动建库，已存在则并入其档案。后端 CV 原型抽帧检测球员与飞盘，推断传盘 / 失误后回写统计。
 - **队伍档案 Team Profile**：自动统计场次 / 胜平负、整体传盘成功率、战术使用频次、突出队员排名（接盘 / 助攻 / 失误 / 个人传盘成功率）。
 - **动态战术板 Animated Playbook**：每套战术四阶段动画（站位 → 跑位 → 传盘 → 接盘），附分步讲解与要点；Revolver 内置 23 套来自公开录像的战术与录像跳转链接。
 - **添加队伍 Add Team**：可新建队伍，逐步积累它自己的比赛数据。
@@ -15,8 +15,10 @@
 
 ```
 ├── index.html            # 前端静态站点（GitHub Pages）
-├── server/               # 后端骨架：REST API + 数据库 + 分析流水线
-└── docs/ARCHITECTURE.md  # 架构说明、数据模型、待接入模块
+├── server/
+│   ├── src/              # Node + Express API、数据库、事件引擎
+│   └── cv/               # Python OpenCV 视频分析原型
+└── docs/ARCHITECTURE.md  # 架构说明、数据模型、改进方向
 ```
 
 ## 本地运行 Run Locally
@@ -28,6 +30,7 @@
 ```bash
 cd server
 npm install
+pip3 install -r cv/requirements.txt
 npm start          # http://localhost:3000
 ```
 
@@ -50,7 +53,8 @@ git push origin main
 
 ## 当前状态与限制 Notes
 
-- **后端事件引擎已可用**：`server/analyzer/engine.js` 接收传盘 / 接盘 / 失误 / 助攻 / 得分事件，计算双方成功率、球员累计与突出队员、战术频次（示例：`server/examples/sample-events.json`）。
-- **CV 识别仍待接入**：抽帧、球员识别、飞盘追踪、战术推断负责产出事件流；在此之前事件可由人工标注或外部分析工具导入。纯静态前端无法解析视频，自动统计必须依赖后端流水线。录像文件本身不进浏览器存储，仅保存链接。
+- **CV 原型已跑通**：`server/cv/detect.py` 用 OpenCV 抽帧、背景差分追踪球员、HSV 识别飞盘、持盘者切换推断传盘 / 失误，事件交 `engine.js` 算成功率、球员累计与突出队员。合成视频测试见 `cv/make_sample.py`。
+- **原型局限**：球员只有追踪编号、不识别姓名号码；分队按画面半区；遮挡和相似配色会误检；比分与战术识别暂未实现。精度提升需替换为训练好的检测模型。
+- 纯静态前端无法解析视频；自动统计必须依赖后端流水线。YouTube 链接受平台限制暂不自动下载，请上传视频文件。
 - 内置战术板为教学示意动画，跑位路线依据阵型与战术代号重建。
 - 清空浏览器站点数据后，localStorage 中的本地草稿会被移除；正式数据以后端数据库为准。

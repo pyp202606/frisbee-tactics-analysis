@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as db from '../db.js';
 import { newMatch } from '../models.js';
 import { enqueue } from '../queue.js';
@@ -6,6 +8,8 @@ import { newId } from '../models.js';
 import { computeReport } from '../analyzer/engine.js';
 
 const router = Router();
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'data', 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 function normalizeTeam(input) {
   if (!input) return null;
@@ -72,6 +76,24 @@ router.post('/:id/events', (req, res) => {
   const engine = merged.length ? 'event-engine' : 'stub';
   const updated = db.updateMatch(match.id, { events: merged, ...report, engine, status: 'done' });
   res.json({ match: updated });
+});
+
+/**
+ * 上传比赛视频文件，入队交给 CV 原型分析。
+ * Body 为视频原始字节（Content-Type: video/mp4 等）。
+ */
+router.post('/:id/video', express.raw({ type: 'video/*', limit: '50mb' }), (req, res) => {
+  const match = db.findMatchById(req.params.id);
+  if (!match) return res.status(404).json({ error: 'match not found' });
+  if (!req.body || !req.body.length) return res.status(400).json({ error: 'empty video body' });
+
+  const ext = (req.headers['content-type'] || '').includes('quicktime') ? 'mov' : 'mp4';
+  const file = path.join(UPLOAD_DIR, `${match.id}.${ext}`);
+  fs.writeFileSync(file, req.body);
+
+  db.updateMatch(match.id, { videoFile: file, status: 'pending' });
+  enqueue({ id: newId('j'), matchId: match.id, type: 'analyze-video' });
+  res.json({ match: db.findMatchById(match.id) });
 });
 
 /**

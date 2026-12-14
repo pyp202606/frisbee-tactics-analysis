@@ -7,16 +7,18 @@ import cors from 'cors';
 import teamsRouter from './routes/teams.js';
 import matchesRouter from './routes/matches.js';
 import { registerProcessor } from './queue.js';
-import { analyzeMatch } from './analyzer/index.js';
+import { analyzeMatch, analyzeVideo } from './analyzer/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const UPLOAD_DIR = process.env.UPLOAD_DIR || new URL('../data/uploads', import.meta.url).pathname;
 
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
 registerProcessor(async (job) => {
   if (job.type === 'analyze-match') await analyzeMatch(job);
+  if (job.type === 'analyze-video') await analyzeVideo(job);
 });
 
 app.get('/api/health', (_req, res) => {

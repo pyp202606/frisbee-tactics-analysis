@@ -1,52 +1,79 @@
 /**
- * 比赛分析流水线（骨架）。
+ * 比赛分析流水线。
  *
- * 阶段：
- *  1. resolveSource  解析视频链接 / 上传文件
- *  2. extractFrames  抽帧
- *  3. detectPlayers  识别双方球员与号码（CV，待接入）
- *  4. trackDisc      追踪飞盘、判断传盘 / 接盘 / 失误（CV，待接入）
- *  5. inferTactics   根据跑位聚类识别所用战术（规则或模型，待接入）
- *  6. writeReport   汇总写入比赛记录，聚合进两队数据库
+ * 两种入口：
+ *  - analyzeMatch：基于已有事件流（标注 / 外部工具 / CV 回写）经事件引擎统计。
+ *  - analyzeVideo：调用 Python CV 原型（server/cv/detect.py）分析上传视频，
+ *    产出传盘 / 失误事件后再交事件引擎汇总。
  *
- * 当前 engine='stub'：只把状态置为 done，统计字段为 0 / 空，
- * 用于打通「提交链接 → 建队 → 入队 → 回写」的完整链路。
+ * CV 原型为启发式规则（背景差分 + 颜色阈值 + 最近邻追踪），精度有限，
+ * 后续可替换为训练好的检测模型，接口事件格式保持不变。
  */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as db from '../db.js';
 import { resolveSource, extractFrames } from './extract.js';
 import { computeReport } from './engine.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DETECTOR = path.join(__dirname, '..', '..', 'cv', 'detect.py');
+
+function runDetector(videoFile) {
+  return new Promise((resolve, reject) => {
+    const py = spawn('python3', [DETECTOR, videoFile, '--fps', '5'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    py.stdout.on('data', (d) => (out += d));
+    py.stderr.on('data', (d) => (err += d));
+    py.on('close', (code) => {
+      if (code !== 0) return reject(new Error(err || `detector exited ${code}`));
+      try {
+        resolve(JSON.parse(out.trim().split('\n').pop()));
+      } catch (e) {
+        reject(new Error('detector output parse failed: ' + e.message));
+      }
+    });
+  });
+}
 
 export async function analyzeMatch({ matchId }) {
   const match = db.findMatchById(matchId);
   if (!match) return;
 
   db.updateMatch(matchId, { status: 'analyzing' });
-
   try {
-    const source = await resolveSource(match.videoUrl);
-    const frames = await extractFrames(source);
-
-    // ---- 待接入的计算机视觉模块（占位调用）----
-    // const cvEvents = await detectPlayersAndDisc(frames);
-    // const events   = [...(match.events || []), ...cvEvents];
+    await resolveSource(match.videoUrl);
     const events = match.events || [];
-
-    let report;
-    let engine;
-    if (events.length) {
-      // 已有事件流（标注 / 外部工具 / 后续 CV）→ 走事件引擎计算真实统计
-      report = computeReport(events);
-      engine = 'event-engine';
-    } else {
-      // 暂无可分析事件：保留空报告，等待识别或人工回写
-      report = computeReport([]);
-      engine = 'stub';
-    }
-
-    db.updateMatch(matchId, { ...report, frameCount: frames.length, engine, status: 'done' });
-    console.log(`[analyzer] match ${matchId} report written (${engine}, ${events.length} events)`);
+    const report = computeReport(events);
+    const engine = events.length ? 'event-engine' : 'stub';
+    db.updateMatch(matchId, { ...report, engine, status: 'done' });
+    console.log(`[analyzer] match ${matchId} report (${engine}, ${events.length} events)`);
   } catch (err) {
     db.updateMatch(matchId, { status: 'failed', error: err.message });
     console.error(`[analyzer] match ${matchId} failed:`, err);
+  }
+}
+
+export async function analyzeVideo({ matchId }) {
+  const match = db.findMatchById(matchId);
+  if (!match || !match.videoFile) return;
+
+  db.updateMatch(matchId, { status: 'analyzing' });
+  try {
+    const cv = await runDetector(match.videoFile);
+    const events = [...(match.events || []), ...(cv.events || [])];
+    const report = computeReport(events);
+    db.updateMatch(matchId, {
+      ...report,
+      events,
+      summary: cv.summary || null,
+      engine: 'cv-heuristic',
+      status: 'done',
+    });
+    console.log(`[analyzer] match ${matchId} cv report (${events.length} events)`);
+  } catch (err) {
+    db.updateMatch(matchId, { status: 'failed', error: err.message });
+    console.error(`[analyzer] match ${matchId} cv failed:`, err);
   }
 }

@@ -1,4 +1,7 @@
 node_modules/
 data/db.json
 data/*.tmp
+data/uploads/
+cv/sample-*.mp4
+cv/sample-*.json
 .env

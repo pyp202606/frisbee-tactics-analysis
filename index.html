@@ -357,6 +357,12 @@ async function apiPost(path, body){
     if(!r.ok) return null; return await r.json(); }
   catch(e){ return null; }
 }
+async function uploadVideo(matchId, file){
+  try{
+    const r=await fetch(API_BASE+'/api/matches/'+matchId+'/video',{method:'POST',headers:{'Content-Type':file.type||'video/mp4'},body:file});
+    return r.ok;
+  }catch(e){ return false; }
+}
 
 function teamStats(t){
   const m=t.matches;
@@ -550,6 +556,7 @@ function renderAnalyze(){
     <div class="card">
       <div class="form-grid">
         <div class="field"><label>视频链接 Video URL</label><input id="aUrl" type="url" placeholder="YouTube / 网盘 / 视频文件链接"></div>
+        <div class="field"><label>上传视频文件（供后端直接分析，可选）</label><input id="aFile" type="file" accept="video/*"></div>
         <div class="field"><label>备注（可选）</label><input id="aNote" type="text" placeholder="比赛名称、日期等"></div>
         <div class="field"><label>队伍 A</label><input id="aName" type="text" placeholder="队名，如 Revolver"></div>
         <div class="field"><label>队伍 B</label><input id="bName" type="text" placeholder="队名，如 Machine"></div>
@@ -558,7 +565,7 @@ function renderAnalyze(){
         <label>事件数据（可选，JSON 数组）</label>
         <textarea id="aEvents" rows="5" placeholder='[{"type":"pass","side":"A","player":"Alice","target":"Bob","outcome":"complete","tactic":"T Slash"},{"type":"point","side":"A"}]'></textarea>
       </div>
-      <p class="note" style="margin-top:14px">说明：后端事件引擎会根据传盘 / 接盘 / 失误 / 助攻 / 得分事件计算双方成功率、突出队员与战术；视频自动识别（抽帧、球员与飞盘追踪）仍是待接入的 CV 模块。后端未连接时，比赛草稿保存在浏览器本地。</p>
+      <p class="note" style="margin-top:14px">说明：上传视频文件后，后端 CV 原型会抽帧检测球员与飞盘、推断传盘与失误，再由事件引擎计算双方成功率、突出队员与战术；YouTube 链接受平台限制暂不自动下载解析。后端未连接时，比赛草稿保存在浏览器本地。</p>
       <div class="form-actions">
         <button class="btn" onclick="location.hash='#/'">取消</button>
         <button class="btn primary" id="aSubmit" onclick="submitAnalysis()">提交并建立 / 并入两队数据库</button>
@@ -576,10 +583,17 @@ async function submitAnalysis(){
   const raw=$('aEvents').value.trim();
   if(raw){ try{ events=JSON.parse(raw); if(!Array.isArray(events)) throw 0; }catch(e){ alert('事件数据不是合法的 JSON 数组'); return; } }
   $('aSubmit').disabled=true;
+  const file=$('aFile').files&&$('aFile').files[0];
   const res=await apiPost('/matches',{videoUrl,note,teamA,teamB,events});
   if(res&&res.match){
     const m=res.match;
-    $('analyzeResult').innerHTML=`<div class="tagline">✓ 比赛已提交（状态：${m.status}）。分析完成后结果将自动写入 ${teamA} 与 ${teamB} 的数据库。<br>比赛编号：${m.id}</div>`;
+    let uploadNote='';
+    if(file){
+      $('analyzeResult').innerHTML=`<div class="tagline">比赛已建立，正在上传视频…</div>`;
+      const ok=await uploadVideo(m.id,file);
+      uploadNote=ok?'视频已上传，CV 分析进行中。':'视频上传失败，可稍后在比赛记录中重试。';
+    }
+    $('analyzeResult').innerHTML=`<div class="tagline">✓ 比赛已提交（状态：${m.status}）。${uploadNote} 分析完成后结果将自动写入 ${teamA} 与 ${teamB} 的数据库。<br>比赛编号：${m.id}</div>`;
   }else{
     // 后端不可用：写入本地草稿
     const stamp=new Date().toISOString().slice(0,10);
