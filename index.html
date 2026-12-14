@@ -179,19 +179,19 @@ const REVOLVER_PLAYS = [
   { id:'t-slash', name:'T Slash', zh:'T 形 · 斜切', form:'T', runs:5, sec:0,
     tag:'前排先做深远假跑，再斜切回中路空当（deep fake → under slash）。',
     setup:[[400,400,'H'],[280,150,'1'],[400,150,'2'],[520,150,'3'],[400,240,'4'],[400,320,'5']],
-    cuts:[{i:1,to:[350,250],via:[280,100]},{i:5,to:[330,330]}], pass:1,
+    cuts:[{i:1,to:[350,250],via:[280,100]},{i:5,to:[200,330]}], pass:1,
     steps:[{t:'站位 Setup', d:'横杠三人在纵深前端沿场地宽度排成一横排，竖列两人沿中轴向己方延伸，整体构成 T 字。'},{t:'跑位 Cut', d:'切盘手 1 先向深远端假跑拉开防守，随即斜切回中路 under 空当；队友 5 向侧边清空空间。'},{t:'传盘 Pass', d:'控盘手阅读防守，深盘被盯时把盘传给回撤到中路的切盘手 1。'}],
     tips:['假跑动作要逼真，才能把防守带离中路；','回撤路线避开队友，避免阻挡（stacking）。'] },
   { id:'t-slash-denial', name:'T Slash Denial', zh:'T 形 · 斜切（被防下）', form:'T', runs:1, sec:56, denied:true,
     tag:'同样的斜切路线，但防守提前预判并卡住传球窗口（Denied）。',
     setup:[[400,400,'H'],[280,150,'1'],[400,150,'2'],[520,150,'3'],[400,240,'4'],[400,320,'5']],
-    cuts:[{i:1,to:[350,250],via:[280,100]},{i:5,to:[330,330]}], pass:-1, defender:[370,210],
+    cuts:[{i:1,to:[350,250],via:[280,100]},{i:5,to:[200,330]}], pass:-1, defender:[370,210],
     steps:[{t:'站位 Setup', d:'与 T Slash 相同的 T 形起手站位。'},{t:'跑位 Cut', d:'切盘手沿 deep → under 路线回撤，但防守者提前移动到其与飞盘之间。'},{t:'结果 Denied', d:'传球路线被切断，窗口关闭，回合转入回传重新组织（reset）。'}],
     tips:['斜切被防守预判时，应果断改打其他路线；','观察防守站位，避免反复跑同一条被盯死的路线。'] },
   { id:'t-zipper', name:'T Zipper', zh:'T 形 · 拉链切', form:'T', runs:4, sec:71,
     tag:'竖列两人沿纵深依次前插，像拉链一样拉开深浅空间。',
     setup:[[400,400,'H'],[280,150,'1'],[400,150,'2'],[520,150,'3'],[400,240,'4'],[400,320,'5']],
-    cuts:[{i:4,to:[360,225],via:[400,240]},{i:5,to:[370,300],via:[400,320]}], pass:4,
+    cuts:[{i:4,to:[370,170]},{i:5,to:[370,250]}], pass:4,
     steps:[{t:'站位 Setup', d:'T 形站位，竖列 4、5 在横杠身后排队。'},{t:'跑位 Cut', d:'两人依次沿纵深 zip 推进，形成一深一浅两个接盘点，互相牵制防守。'},{t:'传盘 Pass', d:'控盘手传给先跑出空当的 4，5 继续留在纵深牵制。'}],
     tips:['两人前后错开节奏，不要同时跑成一条线；','前排弹出后要回头看盘。'] },
   { id:'t-pinwheel', name:'T Pinwheel', zh:'T 形 · 风车轮转', form:'T', runs:4, sec:117, sync:true,
@@ -208,14 +208,14 @@ const REVOLVER_PLAYS = [
     tips:['翻转要突然，距离控盘手近，接盘后可立即组织下一攻。'] },
   { id:'side-1', name:'Side -1', zh:'边线 · 孤立点', form:'side', runs:11, sec:169,
     tag:'四人沿边线叠排把防守带走，一人留在开阔地孤立接盘。',
-    setup:[[400,400,'H'],[580,320,'1'],[580,250,'2'],[580,180,'3'],[580,110,'4'],[280,250,'5']],
-    cuts:[{i:5,to:[330,260]},{i:1,to:[640,140]}], pass:5,
+    setup:[[400,400,'H'],[580,320,'1'],[580,250,'2'],[580,180,'3'],[580,110,'4'],[180,240,'5']],
+    cuts:[{i:5,to:[380,290]},{i:1,to:[640,130]}], pass:5,
     steps:[{t:'站位 Setup', d:'1–4 沿右侧边线叠成纵深竖排，5 留在左侧开阔地作为孤立点（isolation）。'},{t:'跑位 Cut', d:'边线叠排向深处清空空间，5 横向切向中路 under 空当。'},{t:'传盘 Pass', d:'优先寻找开阔地一对一的孤立接盘手 5。'}],
     tips:['叠排球员要把防守尽量带向边线，给孤立点让出场地宽度；','这是录像中使用次数最多的战术之一。'] },
   { id:'side-flood', name:'Side Flood', zh:'边线 · 涌入', form:'side', runs:3, sec:322,
     tag:'第一点未出后，其余切盘手整体涌入开阔地。',
-    setup:[[400,400,'H'],[580,320,'1'],[580,250,'2'],[580,180,'3'],[580,110,'4'],[280,250,'5']],
-    cuts:[{i:5,to:[360,250]},{i:2,to:[430,290]},{i:3,to:[500,250]}], pass:5,
+    setup:[[400,400,'H'],[580,320,'1'],[580,250,'2'],[580,180,'3'],[580,110,'4'],[180,240,'5']],
+    cuts:[{i:5,to:[360,280]},{i:2,to:[430,290]},{i:3,to:[500,250]}], pass:5,
     steps:[{t:'站位 Setup', d:'边线叠排 + 中路孤立点的基础站位。'},{t:'跑位 Cut', d:'第一点受阻后，其余切盘手同时涌向剩余空当（flood into open space）。'},{t:'传盘 Pass', d:'先回传控盘手 reset，再横向转移到 flood 第一线的接盘手。'}],
     tips:['flood 时球员要分层站位，深浅都有人，不要全挤在同一点。'] },
   { id:'split-pulley', name:'Split Pulley', zh:'2-2 分散 · 滑轮切', form:'split22', runs:1, sec:369,
@@ -233,7 +233,7 @@ const REVOLVER_PLAYS = [
   { id:'ho-slash', name:'Ho Slash', zh:'横向 · 斜切', form:'ho', runs:6, sec:399,
     tag:'横排一人斜向切过排面，带走防守后同伴补位。',
     setup:[[280,400,'H'],[520,400,'H2'],[220,250,'1'],[340,250,'2'],[460,250,'3'],[580,250,'4'],[400,180,'5']],
-    cuts:[{i:2,to:[310,300]},{i:1,to:[200,210]}], pass:2,
+    cuts:[{i:2,to:[260,310]},{i:1,to:[200,210]}], pass:2,
     steps:[{t:'站位 Setup', d:'两名控盘手在己方一侧分居左右，五名切盘手沿场地宽度排成一横排。'},{t:'跑位 Cut', d:'2 斜向切过排面（cross slash）带走防守，1 向侧边清空。'},{t:'传盘 Pass', d:'传向斜切后留下的中路空当，由后续队友补位接上。'}],
     tips:['横排球员注意补位，有人切走后立刻填上其留下的位置。'] },
   { id:'ho-slide-up', name:'Ho Slide Up', zh:'横向 · 上滑', form:'ho', runs:2, sec:487, sync:true,
@@ -245,7 +245,7 @@ const REVOLVER_PLAYS = [
   { id:'ho-slide-down', name:'Ho Slide Down', zh:'横向 · 下滑弹出', form:'ho', runs:3, sec:511, sync:true,
     tag:'横排先向持盘手方向回滑压缩防守，再弹出接盘。',
     setup:[[280,400,'H'],[520,400,'H2'],[220,250,'1'],[340,250,'2'],[460,250,'3'],[580,250,'4'],[400,180,'5']],
-    cuts:[{i:1,to:[220,300]},{i:3,to:[460,300]},{i:4,to:[580,300]},{i:2,to:[340,230]}], pass:2,
+    cuts:[{i:1,to:[220,300]},{i:3,to:[460,300]},{i:4,to:[580,300]},{i:2,to:[340,170]}], pass:2,
     steps:[{t:'站位 Setup', d:'横向队列起手。'},{t:'跑位 Cut', d:'大部分人向持盘手方向回滑（slide down）压缩防守，2 突然从中弹出。'},{t:'传盘 Pass', d:'回滑把防守收紧后，弹出的 2 接短盘。'}],
     tips:['回滑与弹出的节奏要错开，弹出点才不会被堵住。'] },
   { id:'ho-fury', name:'Ho Fury', zh:'横向 · 狂徒突袭', form:'ho', runs:2, sec:556,
@@ -305,13 +305,13 @@ const REVOLVER_PLAYS = [
   { id:'vert-zipper', name:'Vert Zipper', zh:'纵排 · 拉链切', form:'vert', runs:5, sec:1193,
     tag:'排中两人依次沿纵轴向前推进，形成深浅层次。',
     setup:[[400,400,'H'],[400,320,'1'],[400,250,'2'],[400,180,'3'],[400,110,'4'],[320,180,'5']],
-    cuts:[{i:2,to:[350,230]},{i:3,to:[450,270]}], pass:2,
+    cuts:[{i:2,to:[350,230]},{i:3,to:[450,140]}], pass:2,
     steps:[{t:'站位 Setup', d:'切盘手沿中轴叠成纵深纵排（vertical stack），5 孤立在一侧。'},{t:'跑位 Cut', d:'排中的 2、3 依次沿纵深向前 zip 推进，弹出到纵排两侧。'},{t:'传盘 Pass', d:'前排弹出的 2 接盘，后排继续补位前进。'}],
     tips:['纵排跑位要依次进行，避免多人同时切断后方路线。'] },
   { id:'dominator', name:'Dominator', zh:'主宰 · 孤立主攻', form:'dom', runs:3, sec:1256,
     tag:'主攻手被孤立在深侧，四名支援球员拉开宽度牵制防守。',
     setup:[[400,410,'H'],[400,150,'1'],[260,300,'2'],[260,380,'3'],[540,300,'4'],[540,380,'5']],
-    cuts:[{i:1,to:[400,90]},{i:2,to:[230,270]},{i:3,to:[230,390]},{i:4,to:[570,270]},{i:5,to:[570,390]}], pass:1,
+    cuts:[{i:1,to:[400,90]},{i:2,to:[210,270]},{i:3,to:[200,380]},{i:4,to:[590,270]},{i:5,to:[600,380]}], pass:1,
     steps:[{t:'站位 Setup', d:'主攻手 1 单独留在深侧，2–5 在己方一侧分散支援。'},{t:'跑位 Cut', d:'支援球员尽量拉开场地宽度牵制防守，1 寻找自己最擅长的接盘路线。'},{t:'传盘 Pass', d:'为指定主攻点创造一对一空间，传其习惯的 deep 或 under 路线。'}],
     tips:['支援球员职责是拉开空间，不要聚集在主攻手附近；','主攻手要利用好一对一的对决机会。'] }
 ];
@@ -690,8 +690,10 @@ function drawField(){
   html+=`<text x="72" y="435" fill="#6b7896" font-size="11">进攻方向 Attack →</text>`;
   $('field').innerHTML=html;
 }
+/* cuts.i / pass 取值为场上号码（label），按号码解析到对应球员，避免 H2 等占位下标造成错位 */
+function cutIdx(setup,ref){ return setup.findIndex(s=>String(s[2])===String(ref)); }
 function routePath(cut,setup){
-  const p0=S(setup[cut.i]),p1=S(cut.to);
+  const p0=S(setup[cutIdx(setup,cut.i)]),p1=S(cut.to);
   if(!cut.via) return `M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`;
   const c=S(cut.via); return `M${p0[0]},${p0[1]} Q${c[0]},${c[1]} ${p1[0]},${p1[1]}`;
 }
@@ -702,7 +704,7 @@ function buildBoard(){
     const isH=s[2]==='H'||s[2]==='H2';
     const fill=isH?'var(--volt)':'#e9eef8', stroke=isH?'#0a0e1a':'rgba(10,14,26,.35)';
     const [px,py]=S([s[0],s[1]]);
-    return `<g class="pl" data-i="${i}" transform="translate(${px},${py})"><circle r="15" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#0a0e1a" font-family="Archivo">${s[2]}</text></g>`;
+    return `<g class="pl" data-i="${i}" data-l="${s[2]}" transform="translate(${px},${py})"><circle r="15" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#0a0e1a" font-family="Archivo">${s[2]}</text></g>`;
   }).join('');
   if(p.defender){ const [dx,dy]=S(p.defender);
     $('players').innerHTML+=`<g class="def" transform="translate(${dx},${dy})"><circle r="15" fill="var(--red)" stroke="#0a0e1a" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Archivo">D</text></g>`; }
@@ -710,7 +712,7 @@ function buildBoard(){
   $('disc').innerHTML=`<g id="disc-g" transform="translate(${h[0]},${h[1]})"><ellipse rx="11" ry="5" fill="#fff" opacity=".9"/><ellipse rx="5" ry="2" fill="none" stroke="#0a0e1a" opacity=".4"/></g>`;
 }
 function currentPos(cut,setup,u){
-  const p0=setup[cut.i],p1=cut.to;
+  const p0=setup[cutIdx(setup,cut.i)],p1=cut.to;
   if(cut.via) return q(p0,cut.via,p1,ease(u));
   return [lerp(p0[0],p1[0],ease(u)), lerp(p0[1],p1[1],ease(u))];
 }
@@ -728,16 +730,17 @@ function tick(now){
     const raw=stage===0?0:stage===1?(el-T.setup-delay)/win:1;
     const u=Math.min(1,Math.max(0,raw));
     const [x,y]=S(currentPos(c,setup,u));
-    const g=document.querySelector(`.pl[data-i="${c.i}"]`);
+    const g=document.querySelector(`.pl[data-l="${c.i}"]`);
     if(g) g.setAttribute('transform',`translate(${x},${y})`);
     const route=document.querySelector(`.route[data-i="${idx}"]`);
-    if(route) route.style.opacity=.25+.55*u;
+    if(route) route.style.opacity=stage===0?0:(.25+.55*u);
   });
   const disc=$('disc-g'), h0=setup[0], h=S(h0);
   if(stage===0||stage===1){ disc.setAttribute('transform',`translate(${h[0]},${h[1]})`); }
   else if(p.pass>=0){
-    const tc=p.cuts.find(c=>c.i===p.pass);
-    const tposL=tc?currentPos(tc,setup,1):setup[p.pass], tpos=S(tposL);
+    const tc=p.cuts.find(c=>String(c.i)===String(p.pass));
+    const ps=setup.find(s=>String(s[2])===String(p.pass));
+    const tposL=tc?currentPos(tc,setup,1):(ps||setup[p.pass]), tpos=S(tposL);
     const v=stage===2?Math.min(1,(el-T.setup-T.cut)/T.pass):1;
     const d=Math.hypot(tposL[0]-h0[0],tposL[1]-h0[1]);
     const mxL=(h0[0]+tposL[0])/2, myL=Math.min(h0[1],tposL[1])-(25+d*0.12);
@@ -749,18 +752,10 @@ function tick(now){
 }
 function cancelBoard(){ if(eng.raf){ cancelAnimationFrame(eng.raf); eng.raf=null; } }
 
-/* 按离控盘手由近到远重新编号：最近的切盘手为 1，依次类推 */
+/* 保留原始号码，使场上号码与分步讲解文字中的号码一致；cuts.i / pass 均按号码解析 */
 function preparePlay(p){
   if(!p) return p;
-  const handlers=p.setup.map((s,i)=>(s[2]==='H'||s[2]==='H2')?i:-1).filter(i=>i>=0);
-  const cutIdx=p.setup.map((_,i)=>i).filter(i=>!handlers.includes(i));
-  const dist=i=>Math.min(...handlers.map(h=>Math.hypot(p.setup[i][0]-p.setup[h][0],p.setup[i][1]-p.setup[h][1])));
-  const order=[...cutIdx].sort((a,b)=>dist(a)-dist(b));
-  const idxToLabel={}; order.forEach((idx,k)=>idxToLabel[idx]=String(k+1));
-  const oldToNew={}; cutIdx.forEach(i=>{ oldToNew[p.setup[i][2]]=idxToLabel[i]; });
-  const setup=p.setup.map((s,i)=>handlers.includes(i)?[s[0],s[1],s[2]]:[s[0],s[1],idxToLabel[i]]);
-  const pass=(p.pass!=null&&p.pass>=0)?(+oldToNew[String(p.pass)]||p.pass):p.pass;
-  return {...p, setup, cuts:p.cuts.map(c=>({...c})), pass};
+  return {...p, setup:p.setup.map(s=>[...s]), cuts:p.cuts.map(c=>({...c})), pass:p.pass};
 }
 
 function renderPlay(tid,pid){
