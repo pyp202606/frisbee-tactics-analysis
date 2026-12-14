@@ -14,6 +14,7 @@
  */
 import * as db from '../db.js';
 import { resolveSource, extractFrames } from './extract.js';
+import { computeReport } from './engine.js';
 
 export async function analyzeMatch({ matchId }) {
   const match = db.findMatchById(matchId);
@@ -26,32 +27,24 @@ export async function analyzeMatch({ matchId }) {
     const frames = await extractFrames(source);
 
     // ---- 待接入的计算机视觉模块（占位调用）----
-    // const playersA = await detectPlayers(frames, 'A');
-    // const playersB = await detectPlayers(frames, 'B');
-    // const events   = await trackDisc(frames);
-    // const tactics  = await inferTactics(frames, events);
-    const playersA = [];
-    const playersB = [];
-    const tacticsA = [];
-    const tacticsB = [];
+    // const cvEvents = await detectPlayersAndDisc(frames);
+    // const events   = [...(match.events || []), ...cvEvents];
+    const events = match.events || [];
 
-    const report = {
-      scoreA: match.scoreA,
-      scoreB: match.scoreB,
-      passesA: 0,
-      completionsA: 0,
-      passesB: 0,
-      completionsB: 0,
-      playersA,
-      playersB,
-      tacticsA,
-      tacticsB,
-      frameCount: frames.length,
-      engine: 'stub',
-    };
+    let report;
+    let engine;
+    if (events.length) {
+      // 已有事件流（标注 / 外部工具 / 后续 CV）→ 走事件引擎计算真实统计
+      report = computeReport(events);
+      engine = 'event-engine';
+    } else {
+      // 暂无可分析事件：保留空报告，等待识别或人工回写
+      report = computeReport([]);
+      engine = 'stub';
+    }
 
-    db.updateMatch(matchId, { ...report, status: 'done' });
-    console.log(`[analyzer] match ${matchId} stub report written`);
+    db.updateMatch(matchId, { ...report, frameCount: frames.length, engine, status: 'done' });
+    console.log(`[analyzer] match ${matchId} report written (${engine}, ${events.length} events)`);
   } catch (err) {
     db.updateMatch(matchId, { status: 'failed', error: err.message });
     console.error(`[analyzer] match ${matchId} failed:`, err);

@@ -3,6 +3,7 @@ import * as db from '../db.js';
 import { newMatch } from '../models.js';
 import { enqueue } from '../queue.js';
 import { newId } from '../models.js';
+import { computeReport } from '../analyzer/engine.js';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ function normalizeTeam(input) {
  * 比赛立即入队，由分析流水线异步处理。
  */
 router.post('/', (req, res) => {
-  const { videoUrl = '', note = '', teamA, teamB } = req.body || {};
+  const { videoUrl = '', note = '', teamA, teamB, events } = req.body || {};
   const a = normalizeTeam(teamA);
   const b = normalizeTeam(teamB);
 
@@ -38,6 +39,10 @@ router.post('/', (req, res) => {
       teamB: teamRecB.id,
     }),
   );
+  if (Array.isArray(events) && events.length) {
+    match.events = events;
+    db.updateMatch(match.id, { events });
+  }
 
   enqueue({ id: newId('j'), matchId: match.id, type: 'analyze-match' });
 
@@ -52,6 +57,21 @@ router.get('/:id', (req, res) => {
   const match = db.findMatchById(req.params.id);
   if (!match) return res.status(404).json({ error: 'match not found' });
   res.json({ match });
+});
+
+/**
+ * 追加原始事件流（传盘 / 接盘 / 失误 / 助攻 / 得分），
+ * 立即用事件引擎重算报告并回写两队聚合。
+ */
+router.post('/:id/events', (req, res) => {
+  const match = db.findMatchById(req.params.id);
+  if (!match) return res.status(404).json({ error: 'match not found' });
+  const events = Array.isArray(req.body?.events) ? req.body.events : [];
+  const merged = [...(match.events || []), ...events];
+  const report = computeReport(merged);
+  const engine = merged.length ? 'event-engine' : 'stub';
+  const updated = db.updateMatch(match.id, { events: merged, ...report, engine, status: 'done' });
+  res.json({ match: updated });
 });
 
 /**

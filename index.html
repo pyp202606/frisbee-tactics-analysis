@@ -552,7 +552,11 @@ function renderAnalyze(){
         <div class="field"><label>队伍 A</label><input id="aName" type="text" placeholder="队名，如 Revolver"></div>
         <div class="field"><label>队伍 B</label><input id="bName" type="text" placeholder="队名，如 Machine"></div>
       </div>
-      <p class="note" style="margin-top:14px">说明：自动识别球员与传盘由后端视频分析流水线完成（当前骨架为占位引擎，统计字段待接入模型）；后端未连接时，比赛草稿会保存在浏览器本地。</p>
+      <div class="field" style="margin-top:14px">
+        <label>事件数据（可选，JSON 数组）</label>
+        <textarea id="aEvents" rows="5" placeholder='[{"type":"pass","side":"A","player":"Alice","target":"Bob","outcome":"complete","tactic":"T Slash"},{"type":"point","side":"A"}]'></textarea>
+      </div>
+      <p class="note" style="margin-top:14px">说明：后端事件引擎会根据传盘 / 接盘 / 失误 / 助攻 / 得分事件计算双方成功率、突出队员与战术；视频自动识别（抽帧、球员与飞盘追踪）仍是待接入的 CV 模块。后端未连接时，比赛草稿保存在浏览器本地。</p>
       <div class="form-actions">
         <button class="btn" onclick="location.hash='#/'">取消</button>
         <button class="btn primary" id="aSubmit" onclick="submitAnalysis()">提交并建立 / 并入两队数据库</button>
@@ -566,8 +570,11 @@ async function submitAnalysis(){
   const teamA=$('aName').value.trim(), teamB=$('bName').value.trim();
   if(!teamA||!teamB){ alert('请填写双方队名'); return; }
   if(teamA.toLowerCase()===teamB.toLowerCase()){ alert('双方队伍不能同名'); return; }
+  let events=[];
+  const raw=$('aEvents').value.trim();
+  if(raw){ try{ events=JSON.parse(raw); if(!Array.isArray(events)) throw 0; }catch(e){ alert('事件数据不是合法的 JSON 数组'); return; } }
   $('aSubmit').disabled=true;
-  const res=await apiPost('/matches',{videoUrl,note,teamA,teamB});
+  const res=await apiPost('/matches',{videoUrl,note,teamA,teamB,events});
   if(res&&res.match){
     const m=res.match;
     $('analyzeResult').innerHTML=`<div class="tagline">✓ 比赛已提交（状态：${m.status}）。分析完成后结果将自动写入 ${teamA} 与 ${teamB} 的数据库。<br>比赛编号：${m.id}</div>`;

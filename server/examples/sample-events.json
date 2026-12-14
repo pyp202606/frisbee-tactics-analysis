@@ -1,0 +1,10 @@
+[
+  { "type": "pass",   "side": "A", "player": "Alice", "target": "Bob",   "outcome": "complete", "tactic": "T Slash" },
+  { "type": "assist", "side": "A", "player": "Alice" },
+  { "type": "point",  "side": "A" },
+  { "type": "pass",   "side": "A", "player": "Bob",   "target": "Cara",  "outcome": "drop" },
+  { "type": "pass",   "side": "B", "player": "Cara",  "target": "Dave",  "outcome": "complete", "tactic": "Ho Fury" },
+  { "type": "catch",  "side": "B", "player": "Dave" },
+  { "type": "point",  "side": "B" },
+  { "type": "pass",   "side": "B", "player": "Dave",  "target": "Cara",  "outcome": "complete", "tactic": "Pinwheel" }
+]

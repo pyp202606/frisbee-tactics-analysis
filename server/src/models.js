@@ -31,7 +31,8 @@ export function newMatch({ videoUrl, teamA, teamB, note = '' }) {
     playersB: [],
     tacticsA: [],
     tacticsB: [],
-    engine: null, // 'stub' | 'cv-pipeline' | 'manual-import'
+    events: [], // 原始事件流：pass / catch / drop / assist / turnover / point
+    engine: null, // 'stub' | 'event-engine' | 'cv-pipeline' | 'manual-import'
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
