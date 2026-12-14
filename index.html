@@ -54,6 +54,10 @@
   .btn{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line2);color:var(--text);padding:10px 16px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13.5px;transition:.16s}
   .btn:hover{border-color:var(--faint)}
   .btn.primary{background:var(--volt);color:#0a0e1a;border-color:var(--volt);font-weight:700}
+  .btn-mini{font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);cursor:pointer;font-family:inherit;margin:1px 3px 1px 0}
+  .btn-mini:hover{border-color:var(--faint)}
+  .btn-mini.danger{color:#ff7a7a;border-color:rgba(255,122,122,.35)}
+  .row-actions{white-space:nowrap}
 
   .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
@@ -140,6 +144,7 @@
   .tip{display:flex;gap:9px;font-size:13px;color:var(--muted);line-height:1.65}
   .tip::before{content:"▸";color:var(--cyan);flex:none}
   .tagline{font-size:15px;line-height:1.7;padding:14px 16px;background:var(--panel2);border-left:3px solid var(--volt);border-radius:0 12px 12px 0}
+  .order-hint{margin-top:10px;font-size:13px;color:var(--muted);padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
   .back{font-size:13px;color:var(--muted);cursor:pointer}
   .back:hover{color:var(--text)}
   .video-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#000}
@@ -209,7 +214,7 @@ const REVOLVER_PLAYS = [
   { id:'side-1', name:'Side -1', zh:'边线 · 孤立点', form:'side', runs:11, sec:169,
     tag:'四人沿边线叠排把防守带走，一人留在开阔地孤立接盘。',
     setup:[[400,400,'H'],[580,320,'1'],[580,250,'2'],[580,180,'3'],[580,110,'4'],[180,240,'5']],
-    cuts:[{i:5,to:[380,290]},{i:1,to:[640,130]}], pass:5,
+    cuts:[{i:1,to:[640,130]},{i:5,to:[380,290]}], pass:5,
     steps:[{t:'站位 Setup', d:'1–4 沿右侧边线叠成纵深竖排，5 留在左侧开阔地作为孤立点（isolation）。'},{t:'跑位 Cut', d:'边线叠排向深处清空空间，5 横向切向中路 under 空当。'},{t:'传盘 Pass', d:'优先寻找开阔地一对一的孤立接盘手 5。'}],
     tips:['叠排球员要把防守尽量带向边线，给孤立点让出场地宽度；','这是录像中使用次数最多的战术之一。'] },
   { id:'side-flood', name:'Side Flood', zh:'边线 · 涌入', form:'side', runs:3, sec:322,
@@ -357,6 +362,14 @@ async function apiPost(path, body){
     if(!r.ok) return null; return await r.json(); }
   catch(e){ return null; }
 }
+async function apiPut(path, body){
+  try{ const r=await fetch(API_BASE+'/api'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
+async function apiDel(path){
+  try{ await fetch(API_BASE+'/api'+path,{method:'DELETE'}); }catch(e){}
+}
 async function uploadVideo(matchId, file){
   try{
     const r=await fetch(API_BASE+'/api/matches/'+matchId+'/video',{method:'POST',headers:{'Content-Type':file.type||'video/mp4'},body:file});
@@ -377,6 +390,31 @@ function teamStats(t){
 }
 function pct(r){ return r==null?'–':(r*100).toFixed(1)+'%'; }
 function uid(){ return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+/* ---------- 比赛记录：查找 / 撤销 / 编辑 ---------- */
+let editingMatchId = null;
+function findMatch(id){
+  for(const [tid,t] of Object.entries(DB.teams)){
+    const i=t.matches.findIndex(m=>m.id===id);
+    if(i>=0) return {tid, m:t.matches[i], i};
+  }
+  return null;
+}
+function removeMatchPair(id){
+  const hit=findMatch(id); if(!hit) return false;
+  DB.teams[hit.tid].matches.splice(hit.i,1);
+  const opp=DB.teams[hit.m.opp];
+  if(opp){ const j=opp.matches.findIndex(x=>x.id===id); if(j>=0) opp.matches.splice(j,1); }
+  saveDB(); apiDel('/matches/'+id);
+  return true;
+}
+function deleteMatch(id){
+  if(!confirm('确定撤销并删除这场比赛记录吗？该操作会同时从两队数据库移除。')) return;
+  removeMatchPair(id); router();
+}
+function editMatch(id){
+  editingMatchId = id; location.hash='#/match/new';
+}
 
 /* ================= 路由 ================= */
 const $ = id=>document.getElementById(id);
@@ -478,7 +516,7 @@ function renderTeam(id){
       <div class="card">
         <h3>比赛记录 · Matches</h3>
         ${t.matches.length? `<table>
-          <tr><th>日期</th><th>对手</th><th>比分</th><th>传盘 成功/尝试</th><th>成功率</th><th>战术</th></tr>
+          <tr><th>日期</th><th>对手</th><th>比分</th><th>传盘 成功/尝试</th><th>成功率</th><th>战术</th><th>操作</th></tr>
           ${t.matches.map(m=>{
             const opp=DB.teams[m.opp];
             return `<tr>
@@ -488,6 +526,7 @@ function renderTeam(id){
               <td>${m.completions}/${m.passes}</td>
               <td>${pct(m.passes?m.completions/m.passes:null)}</td>
               <td>${(m.tactics||[]).map(x=>`<span class="tag-mini">${x.name}</span>`).join('')||'–'}</td>
+              <td class="row-actions">${m.id?`<button class="btn-mini" onclick="editMatch('${m.id}')">编辑</button><button class="btn-mini danger" onclick="deleteMatch('${m.id}')">撤销</button>`:'–'}</td>
             </tr>`;}).join('')}
         </table>` : `<p class="note">还没有比赛记录，去录入一场吧。</p>`}
       </div>
@@ -600,8 +639,9 @@ async function submitAnalysis(){
     const idA=teamA.toLowerCase().replace(/[^a-z0-9]+/g,'-'), idB=teamB.toLowerCase().replace(/[^a-z0-9]+/g,'-');
     if(!DB.teams[idA]) DB.teams[idA]={id:idA,name:teamA,nameEn:'',color:PALETTE[0],desc:'通过视频提交建立的队伍。',playbook:[],matches:[]};
     if(!DB.teams[idB]) DB.teams[idB]={id:idB,name:teamB,nameEn:'',color:PALETTE[1],desc:'通过视频提交建立的队伍。',playbook:[],matches:[]};
-    DB.teams[idA].matches.push({date:stamp,opp:idB,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
-    DB.teams[idB].matches.push({date:stamp,opp:idA,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
+    const mid=uid();
+    DB.teams[idA].matches.push({id:mid,date:stamp,opp:idB,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
+    DB.teams[idB].matches.push({id:mid,date:stamp,opp:idA,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
     saveDB();
     $('analyzeResult').innerHTML=`<div class="tagline">⚠ 后端分析服务未连接，比赛草稿已保存在本地浏览器；启动后端后重新提交即可自动汇总。</div>`;
   }
@@ -611,12 +651,16 @@ async function submitAnalysis(){
 /* ================= 比赛录入（本地手动补录，备用） ================= */
 function renderMatchForm(){
   const teams=Object.values(DB.teams);
+  const hit=editingMatchId?findMatch(editingMatchId):null;
+  const rec=hit?hit.m:null;
+  const selA=rec?(rec.tactics||[]).map(x=>x.name):[];
+  const selB=rec?(DB.teams[rec.opp]? (DB.teams[rec.opp].matches.find(x=>x.id===rec.id)||{}).tactics||[] : []):[];
   app.innerHTML=`<div class="page">
-    <div class="hero"><div><h2>录入比赛</h2><p>填写两队比分、传盘尝试与成功次数，勾选本场使用的战术；保存后数据会同时写入两支队伍的数据库。</p></div></div>
+    <div class="hero"><div><h2>${rec?'编辑比赛':'录入比赛'}</h2><p>${rec?'修改比分、传盘数据与所用战术，保存后同步更新两队数据库。':'填写两队比分、传盘尝试与成功次数，勾选本场使用的战术；保存后数据会同时写入两支队伍的数据库。'}</p></div></div>
     <div class="card">
       <div class="form-grid">
-        <div class="field"><label>队伍 A</label><select id="mA">${teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('')}</select></div>
-        <div class="field"><label>队伍 B</label><select id="mB">${teams.map((t,i)=>`<option value="${t.id}" ${i===1?'selected':''}>${t.name}</option>`).join('')}</select></div>
+        <div class="field"><label>队伍 A</label><select id="mA" ${rec?'disabled':''}>${teams.map(t=>`<option value="${t.id}" ${hit&&hit.tid===t.id?'selected':''}>${t.name}</option>`).join('')}</select></div>
+        <div class="field"><label>队伍 B</label><select id="mB" ${rec?'disabled':''}>${teams.map((t,i)=>`<option value="${t.id}" ${(rec&&rec.opp===t.id)||(!rec&&i===1)?'selected':''}>${t.name}</option>`).join('')}</select></div>
         <div class="field"><label>日期</label><input id="mDate" type="date"></div>
         <div class="field"><label>录像链接（可选）</label><input id="mUrl" type="url" placeholder="YouTube / 网盘链接"></div>
         <div class="field"><label>A 比分</label><input id="mScoreA" type="number" min="0" value="0"></div>
@@ -634,24 +678,35 @@ function renderMatchForm(){
           <h3>B 使用的战术</h3><div class="check-col" id="tacB"></div>
         </div>
       </div>
-      <p class="note" style="margin-top:14px">提示：传盘成功率 = 接盘成功 ÷ 传盘尝试。录像文件本身不会上传，可填写链接存档；勾选战术来自各队手册，也可在保存后于比赛记录中查看。</p>
+      <p class="note" style="margin-top:14px">提示：传盘成功率 = 接盘成功 ÷ 传盘尝试。录像文件本身不会上传，可填写链接存档；勾选战术来自各队手册，也可在保存后于比赛记录中查看。录入有误可在比赛记录里点「撤销」删除。</p>
       <div class="form-actions">
-        <button class="btn" onclick="location.hash='#/'">取消</button>
-        <button class="btn primary" onclick="saveMatch()">保存并写入两队数据库</button>
+        <button class="btn" onclick="cancelMatchForm()">取消</button>
+        <button class="btn primary" onclick="saveMatch()">${rec?'保存修改':'保存并写入两队数据库'}</button>
       </div>
     </div>
   </div>`;
-  $('mDate').valueAsDate = new Date();
-  renderTacChecks();
-  $('mA').onchange=renderTacChecks; $('mB').onchange=renderTacChecks;
+  if(rec){
+    $('mDate').value=rec.date||'';
+    $('mUrl').value=rec.videoUrl||'';
+    $('mScoreA').value=rec.scoreFor??0; $('mScoreB').value=rec.scoreAgainst??0;
+    $('mPassA').value=rec.passes??0; $('mCompA').value=rec.completions??0;
+    const pair=DB.teams[rec.opp]?DB.teams[rec.opp].matches.find(x=>x.id===rec.id):null;
+    $('mPassB').value=pair?(pair.passes??0):0; $('mCompB').value=pair?(pair.completions??0):0;
+  }else{
+    $('mDate').valueAsDate = new Date();
+  }
+  renderTacChecks(selA, selB);
+  $('mA').onchange=()=>renderTacChecks(); $('mB').onchange=()=>renderTacChecks();
 }
+function cancelMatchForm(){ editingMatchId=null; location.hash='#/'; }
 function tacOptions(teamId){
   const t=DB.teams[teamId]; return t? t.playbook.map(p=>p.name):[];
 }
-function renderTacChecks(){
+function renderTacChecks(selA=[], selB=[]){
   const a=$('mA').value, b=$('mB').value;
-  $('tacA').innerHTML = tacOptions(a).map(n=>`<label><input type="checkbox" value="${n}"> ${n}</label>`).join('') || '<span class="note">该队暂无手册战术</span>';
-  $('tacB').innerHTML = tacOptions(b).map(n=>`<label><input type="checkbox" value="${n}"> ${n}</label>`).join('') || '<span class="note">该队暂无手册战术</span>';
+  const mk=(list,sel)=>list.map(n=>`<label><input type="checkbox" value="${n}" ${sel.includes(n)?'checked':''}> ${n}</label>`).join('');
+  $('tacA').innerHTML = mk(tacOptions(a),selA) || '<span class="note">该队暂无手册战术</span>';
+  $('tacB').innerHTML = mk(tacOptions(b),selB) || '<span class="note">该队暂无手册战术</span>';
 }
 function checked(el){ return [...document.querySelectorAll('#'+el+' input:checked')].map(x=>({name:x.value,count:1})); }
 function saveMatch(){
@@ -661,8 +716,21 @@ function saveMatch(){
   const passA=num('mPassA'),compA=num('mCompA'),passB=num('mPassB'),compB=num('mCompB');
   if(compA>passA||compB>passB){ alert('成功次数不能大于尝试次数'); return; }
   const date=$('mDate').value, url=$('mUrl').value.trim();
+  const fields={ date, videoUrl:url, scoreFor:num('mScoreA'), scoreAgainst:num('mScoreB'),
+    passes:passA, completions:compA, tactics:checked('tacA') };
+  if(editingMatchId){
+    const rec=findMatch(editingMatchId);
+    if(!rec){ alert('比赛记录不存在或已被删除'); editingMatchId=null; router(); return; }
+    const recA=DB.teams[a].matches.find(x=>x.id===editingMatchId);
+    const recB=DB.teams[b].matches.find(x=>x.id===editingMatchId);
+    if(recA) Object.assign(recA,{opp:b,...fields});
+    if(recB) Object.assign(recB,{opp:a, scoreFor:fields.scoreAgainst, scoreAgainst:fields.scoreFor,
+      passes:passB, completions:compB, tactics:checked('tacB'), date, videoUrl:url});
+    saveDB(); apiPut('/matches/'+editingMatchId,{date,videoUrl:url,scoreFor:fields.scoreFor,scoreAgainst:fields.scoreAgainst,passes:passA,completions:compA,tactics:fields.tactics});
+    editingMatchId=null; location.hash='#/team/'+a; return;
+  }
   const base={ id:uid(), date, videoUrl:url };
-  DB.teams[a].matches.push({...base, opp:b, scoreFor:num('mScoreA'), scoreAgainst:num('mScoreB'), passes:passA, completions:compA, tactics:checked('tacA')});
+  DB.teams[a].matches.push({...base, opp:b, ...fields});
   DB.teams[b].matches.push({...base, opp:a, scoreFor:num('mScoreB'), scoreAgainst:num('mScoreA'), passes:passB, completions:compB, tactics:checked('tacB')});
   saveDB();
   location.hash='#/team/'+a;
@@ -699,12 +767,15 @@ function routePath(cut,setup){
 }
 function buildBoard(){
   const p=eng.play, setup=p.setup;
+  const orderMap={}; if(!p.sync) p.cuts.forEach((c,idx)=>orderMap[c.i]=idx+1);
   $('routes').innerHTML=p.cuts.map((c,idx)=>`<path class="route" data-i="${idx}" d="${routePath(c,setup)}" fill="none" stroke="#56ccf2" stroke-width="2.5" stroke-dasharray="7 7" stroke-linecap="round" opacity=".25"/>`).join('');
   $('players').innerHTML=setup.map((s,i)=>{
     const isH=s[2]==='H'||s[2]==='H2';
     const fill=isH?'var(--volt)':'#e9eef8', stroke=isH?'#0a0e1a':'rgba(10,14,26,.35)';
     const [px,py]=S([s[0],s[1]]);
-    return `<g class="pl" data-i="${i}" data-l="${s[2]}" transform="translate(${px},${py})"><circle r="15" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#0a0e1a" font-family="Archivo">${s[2]}</text></g>`;
+    const ord=orderMap[s[2]];
+    const badge=ord?`<circle cx="13" cy="-13" r="7" fill="#101725" stroke="#56ccf2" stroke-width="1.2"/><text x="13" y="-10" text-anchor="middle" font-size="9" font-weight="700" fill="#56ccf2" font-family="Archivo">${ord}</text>`:'';
+    return `<g class="pl" data-i="${i}" data-l="${s[2]}" transform="translate(${px},${py})"><circle r="15" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#0a0e1a" font-family="Archivo">${s[2]}</text>${badge}</g>`;
   }).join('');
   if(p.defender){ const [dx,dy]=S(p.defender);
     $('players').innerHTML+=`<g class="def" transform="translate(${dx},${dy})"><circle r="15" fill="var(--red)" stroke="#0a0e1a" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Archivo">D</text></g>`; }
@@ -726,7 +797,7 @@ function tick(now){
   document.querySelectorAll('.pill').forEach(pl=>pl.classList.toggle('on',+pl.dataset.stage===stage));
   const setup=p.setup, stagger=p.sync?0:1;
   p.cuts.forEach((c,idx)=>{
-    const delay=c.delay??(stagger?idx*0.35:0), win=Math.max(0.4,T.cut-delay);
+    const delay=c.delay??(stagger?idx*0.45:0), win=Math.max(0.4,T.cut-delay);
     const raw=stage===0?0:stage===1?(el-T.setup-delay)/win:1;
     const u=Math.min(1,Math.max(0,raw));
     const [x,y]=S(currentPos(c,setup,u));
@@ -808,6 +879,7 @@ function renderPlay(tid,pid){
       </div>
       <div class="info-card">
         <div class="tagline">${p.tag}</div>
+        <div class="order-hint">${p.sync?'起动方式：相关切盘手同时起动（同步）':'起动顺序：'+p.cuts.map((c,i)=>`${i+1}号 ${c.i}`).join(' → ')+'（依次起动）'}</div>
         <div><h3>分步讲解 · Breakdown</h3><div class="steps">
           ${p.steps.map((s,i)=>`<div class="step"><div class="step-num">${i+1}</div><div class="step-body"><b>${s.t}</b><p>${s.d}</p></div></div>`).join('')}
         </div></div>

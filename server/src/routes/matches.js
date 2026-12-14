@@ -67,6 +67,22 @@ router.get('/:id', (req, res) => {
   res.json({ match });
 });
 
+/** 修改一场比赛的比分 / 传盘数据 / 战术 / 链接。 */
+router.put('/:id', (req, res) => {
+  const match = db.findMatchById(req.params.id);
+  if (!match) return res.status(404).json({ error: 'match not found' });
+  const { events, teamA, teamB, createdAt, ...patch } = req.body || {};
+  const updated = db.updateMatch(match.id, patch);
+  res.json({ match: updated });
+});
+
+/** 撤销 / 删除一场比赛，同时清除两队聚合中的对应记录。 */
+router.delete('/:id', (req, res) => {
+  const ok = db.deleteMatch(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'match not found' });
+  res.json({ ok: true });
+});
+
 /**
  * 追加原始事件流（传盘 / 接盘 / 失误 / 助攻 / 得分），
  * 立即用事件引擎重算报告并回写两队聚合。

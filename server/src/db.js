@@ -94,6 +94,13 @@ export function updateMatch(id, patch) {
   return m;
 }
 
+export function deleteMatch(id) {
+  if (!cache.matches[id]) return false;
+  delete cache.matches[id];
+  persist();
+  return true;
+}
+
 export function listMatches(teamId) {
   return Object.values(cache.matches)
     .filter((m) => !teamId || m.teamA === teamId || m.teamB === teamId)
