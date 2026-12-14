@@ -25,25 +25,19 @@ Revolver 只是其中一支内置队伍，Machine 为示例占位队伍；录入
 
 直接用浏览器打开 `index.html` 即可，无需服务器或依赖安装。
 
-## 推送到 GitHub Push to GitHub
+## GitHub 仓库与在线地址
 
-本机环境未安装 Git，仓库文件已在本目录备好，任选一种方式上传：
+- 仓库 Repository：https://github.com/pyp202606/frisbee-tactics-analysis
+- 在线站点 GitHub Pages：https://pyp202606.github.io/frisbee-tactics-analysis/
+- 分支：`main`，Pages 源为 `main` 分支根目录 `/`。
 
-**方式一：网页上传（最快）**
-1. 在 GitHub 新建仓库（例如 `frisbee-tactics-analysis`），可设为 Public 或 Private。
-2. 上传本目录下的 `index.html` 与 `README.md`。
-3. 若要开启 GitHub Pages：仓库 **Settings → Pages → Source** 选 `main` 分支、根目录 `/`，保存后得到公开访问地址。
-
-**方式二：命令行（本机装好 Git 后）**
+后续更新本地文件后推送：
 
 ```bash
 cd frisbee-tactics-analysis
-git init
 git add index.html README.md
-git commit -m "飞盘战术分析：多队伍战术与传盘数据看板"
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/<仓库名>.git
-git push -u origin main
+git commit -m "更新站点"
+git push origin main
 ```
 
 ## 说明与限制 Notes
