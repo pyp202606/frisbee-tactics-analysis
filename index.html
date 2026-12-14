@@ -142,6 +142,8 @@
   .tagline{font-size:15px;line-height:1.7;padding:14px 16px;background:var(--panel2);border-left:3px solid var(--volt);border-radius:0 12px 12px 0}
   .back{font-size:13px;color:var(--muted);cursor:pointer}
   .back:hover{color:var(--text)}
+  .video-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#000}
+  .video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
   footer{padding:22px 0 40px;color:var(--faint);font-size:12.5px;line-height:1.8;border-top:1px solid var(--line)}
 
@@ -733,12 +735,28 @@ function tick(now){
 }
 function cancelBoard(){ if(eng.raf){ cancelAnimationFrame(eng.raf); eng.raf=null; } }
 
+/* 按离控盘手由近到远重新编号：最近的切盘手为 1，依次类推 */
+function preparePlay(p){
+  if(!p) return p;
+  const handlers=p.setup.map((s,i)=>(s[2]==='H'||s[2]==='H2')?i:-1).filter(i=>i>=0);
+  const cutIdx=p.setup.map((_,i)=>i).filter(i=>!handlers.includes(i));
+  const dist=i=>Math.min(...handlers.map(h=>Math.hypot(p.setup[i][0]-p.setup[h][0],p.setup[i][1]-p.setup[h][1])));
+  const order=[...cutIdx].sort((a,b)=>dist(a)-dist(b));
+  const idxToLabel={}; order.forEach((idx,k)=>idxToLabel[idx]=String(k+1));
+  const oldToNew={}; cutIdx.forEach(i=>{ oldToNew[p.setup[i][2]]=idxToLabel[i]; });
+  const setup=p.setup.map((s,i)=>handlers.includes(i)?[s[0],s[1],s[2]]:[s[0],s[1],idxToLabel[i]]);
+  const pass=(p.pass!=null&&p.pass>=0)?(+oldToNew[String(p.pass)]||p.pass):p.pass;
+  return {...p, setup, cuts:p.cuts.map(c=>({...c})), pass};
+}
+
 function renderPlay(tid,pid){
-  const t=DB.teams[tid]; const p=t&&t.playbook.find(x=>x.id===pid);
+  const t=DB.teams[tid]; const raw=t&&t.playbook.find(x=>x.id===pid);
+  const p=preparePlay(raw);
   if(!t||!p){ location.hash='#/teams'; return; }
   eng.team=t; eng.play=p; eng.t=0; eng.last=0;
   const form=FORMS[p.form];
   const yt = p.sec!=null ? `https://www.youtube.com/watch?v=${YT_VIDEO}&t=${p.sec}` : null;
+  const ytEmbed = p.sec!=null ? `https://www.youtube-nocookie.com/embed/${YT_VIDEO}?start=${p.sec}&rel=0` : null;
   app.innerHTML=`<div class="page">
     <div class="profile-head">
       <div class="ph-left">
@@ -774,6 +792,10 @@ function renderPlay(tid,pid){
             </div>
           </div>
         </div>
+        ${ytEmbed?`<div class="card">
+          <h3>录像片段 · Match Clip</h3>
+          <div class="video-frame"><iframe src="${ytEmbed}" title="${p.name} 录像片段" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        </div>`:''}
       </div>
       <div class="info-card">
         <div class="tagline">${p.tag}</div>
