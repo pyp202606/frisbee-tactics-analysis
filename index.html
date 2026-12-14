@@ -343,6 +343,19 @@ function loadDB(){
 function saveDB(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
 let DB = loadDB();
 
+/* ---------- 后端 API（可选连接；未连接时回退本地 localStorage） ---------- */
+/* 部署后端后，可把 window.__API_BASE__ 设为后端地址，例如 'https://your-backend.example.com' */
+const API_BASE = window.__API_BASE__ || '';
+async function apiGet(path){
+  try{ const r=await fetch(API_BASE+'/api'+path); if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
+async function apiPost(path, body){
+  try{ const r=await fetch(API_BASE+'/api'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
+
 function teamStats(t){
   const m=t.matches;
   const passes=m.reduce((s,x)=>s+(x.passes||0),0);
@@ -365,12 +378,13 @@ function router(){
   const h = location.hash || '#/';
   const nav = $('nav');
   const cur = h.startsWith('#/team')||h==='#/teams' ? '#/teams' : h;
-  nav.innerHTML = [['#/','首页'],['#/teams','队伍数据库'],['#/match/new','录入比赛']]
+  nav.innerHTML = [['#/','首页'],['#/teams','队伍数据库'],['#/analyze','提交视频分析']]
     .map(([p,l])=>`<a href="${p}" class="${cur===p?'active':''}">${l}</a>`).join('');
   cancelBoard();
   if(h==='#/'||h==='') renderHome();
   else if(h==='#/teams') renderTeams();
   else if(h.startsWith('#/team/')) renderTeam(h.split('/')[2]);
+  else if(h==='#/analyze') renderAnalyze();
   else if(h==='#/match/new') renderMatchForm();
   else if(h.startsWith('#/play/')){ const [, ,tid,pid]=h.split('/'); renderPlay(tid,pid); }
   else renderHome();
@@ -389,9 +403,9 @@ function renderHome(){
     <div class="hero">
       <div>
         <h2>飞盘战术分析</h2>
-        <p>录入两队比赛的传盘与战术数据，自动汇总到各队数据库；点开队伍即可查看战绩、传盘成功率与常用战术，内置战术板可动态讲解每一套跑位。</p>
+        <p>粘贴比赛视频链接与双方队名，分析结果自动归入两队数据库；点开队伍即可查看战绩、传盘成功率、突出队员与常用战术，内置战术板可动态讲解每一套跑位。</p>
       </div>
-      <button class="btn primary" onclick="location.hash='#/match/new'">＋ 录入一场比赛</button>
+      <button class="btn primary" onclick="location.hash='#/analyze'">＋ 提交比赛视频</button>
     </div>
     <div class="stat-row">
       <div class="stat"><b>${teams.length}</b><span>支队伍 Teams</span></div>
@@ -477,6 +491,10 @@ function renderTeam(id){
             <span class="bar-num">${c}</span></div>`).join('')}</div>`
         : `<p class="note">比赛中标记的战术会在这里汇总排序。</p>`}
       </div>
+      <div class="card" id="apiPlayers">
+        <h3>突出队员 · Top Players</h3>
+        <p class="note">正在从后端加载球员统计…</p>
+      </div>
     </div>
     <div class="card">
       <h3>战术手册 · Playbook（${t.playbook.length}）</h3>
@@ -489,6 +507,27 @@ function renderTeam(id){
       : `<p class="note">该队伍暂无内置战术；可在比赛录入时标记它使用的战术名称。</p>`}
     </div>
   </div>`;
+  enrichTeamProfile(id);
+}
+async function enrichTeamProfile(id){
+  const data=await apiGet('/teams/'+id);
+  const box=$('apiPlayers');
+  if(!box) return;
+  if(!data||!data.stats){ box.innerHTML=`<h3>突出队员 · Top Players</h3><p class="note">后端分析服务未连接；接入后将在此展示接盘、助攻、失误与传盘成功率排名。</p>`; return; }
+  const st=data.stats;
+  if(!st.topPlayers||!st.topPlayers.length){
+    box.innerHTML=`<h3>突出队员 · Top Players</h3><p class="note">暂无球员统计；视频分析引擎产出球员数据后自动排名。</p>`; return;
+  }
+  box.innerHTML=`<h3>突出队员 · Top Players</h3>
+    <div class="bars">
+      ${st.topPlayers.map((p,i)=>`
+        <div class="bar-row">
+          <span>${i+1}. ${p.name}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,p.score*8)}%;background:${data.team.color||'var(--volt)'}"></div></div>
+          <span class="bar-num">${p.catches}接 / ${p.assists}助</span>
+        </div>
+        <div class="tip" style="grid-column:1/-1">传盘 ${p.throwCompletions}/${p.throwAttempts}${p.throwRate!=null?'（'+(p.throwRate*100).toFixed(0)+'%）':''} · 失误 ${p.drops} · 出场 ${p.matches} 场</div>`).join('')}
+    </div>`;
 }
 
 /* ================= 添加队伍 ================= */
@@ -501,7 +540,52 @@ function openAddTeam(){
   saveDB(); router(); location.hash='#/team/'+id;
 }
 
-/* ================= 比赛录入 ================= */
+/* ================= 提交视频分析（对接后端） ================= */
+function renderAnalyze(){
+  app.innerHTML=`<div class="page">
+    <div class="hero"><div><h2>提交比赛视频</h2>
+      <p>粘贴视频链接、填写双方队名；队伍不存在会自动建库，已有则把分析结果并入该队档案。后端分析完成后回写传盘成功率、双方突出队员与所用战术。</p></div></div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field"><label>视频链接 Video URL</label><input id="aUrl" type="url" placeholder="YouTube / 网盘 / 视频文件链接"></div>
+        <div class="field"><label>备注（可选）</label><input id="aNote" type="text" placeholder="比赛名称、日期等"></div>
+        <div class="field"><label>队伍 A</label><input id="aName" type="text" placeholder="队名，如 Revolver"></div>
+        <div class="field"><label>队伍 B</label><input id="bName" type="text" placeholder="队名，如 Machine"></div>
+      </div>
+      <p class="note" style="margin-top:14px">说明：自动识别球员与传盘由后端视频分析流水线完成（当前骨架为占位引擎，统计字段待接入模型）；后端未连接时，比赛草稿会保存在浏览器本地。</p>
+      <div class="form-actions">
+        <button class="btn" onclick="location.hash='#/'">取消</button>
+        <button class="btn primary" id="aSubmit" onclick="submitAnalysis()">提交并建立 / 并入两队数据库</button>
+      </div>
+      <div id="analyzeResult" style="margin-top:16px"></div>
+    </div>
+  </div>`;
+}
+async function submitAnalysis(){
+  const videoUrl=$('aUrl').value.trim(), note=$('aNote').value.trim();
+  const teamA=$('aName').value.trim(), teamB=$('bName').value.trim();
+  if(!teamA||!teamB){ alert('请填写双方队名'); return; }
+  if(teamA.toLowerCase()===teamB.toLowerCase()){ alert('双方队伍不能同名'); return; }
+  $('aSubmit').disabled=true;
+  const res=await apiPost('/matches',{videoUrl,note,teamA,teamB});
+  if(res&&res.match){
+    const m=res.match;
+    $('analyzeResult').innerHTML=`<div class="tagline">✓ 比赛已提交（状态：${m.status}）。分析完成后结果将自动写入 ${teamA} 与 ${teamB} 的数据库。<br>比赛编号：${m.id}</div>`;
+  }else{
+    // 后端不可用：写入本地草稿
+    const stamp=new Date().toISOString().slice(0,10);
+    const idA=teamA.toLowerCase().replace(/[^a-z0-9]+/g,'-'), idB=teamB.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    if(!DB.teams[idA]) DB.teams[idA]={id:idA,name:teamA,nameEn:'',color:PALETTE[0],desc:'通过视频提交建立的队伍。',playbook:[],matches:[]};
+    if(!DB.teams[idB]) DB.teams[idB]={id:idB,name:teamB,nameEn:'',color:PALETTE[1],desc:'通过视频提交建立的队伍。',playbook:[],matches:[]};
+    DB.teams[idA].matches.push({date:stamp,opp:idB,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
+    DB.teams[idB].matches.push({date:stamp,opp:idA,scoreFor:null,scoreAgainst:null,passes:0,completions:0,tactics:[],videoUrl,status:'pending'});
+    saveDB();
+    $('analyzeResult').innerHTML=`<div class="tagline">⚠ 后端分析服务未连接，比赛草稿已保存在本地浏览器；启动后端后重新提交即可自动汇总。</div>`;
+  }
+  $('aSubmit').disabled=false;
+}
+
+/* ================= 比赛录入（本地手动补录，备用） ================= */
 function renderMatchForm(){
   const teams=Object.values(DB.teams);
   app.innerHTML=`<div class="page">

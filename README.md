@@ -1,29 +1,37 @@
 # 飞盘战术分析 · Frisbee Tactics Analyzer
 
-一个多队伍的极限飞盘（Ultimate Frisbee）战术与比赛数据分析网站。
-Revolver 只是其中一支内置队伍，Machine 为示例占位队伍；录入比赛后，传盘数据与所用战术会分别写入各队自己的数据库，点进队伍即可查看战绩、传盘成功率与常用战术。
+一个多队伍的极限飞盘（Ultimate Frisbee）战术与比赛数据分析平台。
+粘贴比赛视频链接与双方队名后，分析结果自动归入两队数据库；点进队伍即可查看战绩、传盘成功率、突出队员与常用战术。Revolver 为内置演示队伍，Machine 为示例占位队伍。
 
 ## 功能 Features
 
-- **队伍数据库 Team Database**：首页与「队伍数据库」页列出所有队伍，卡片显示场次、传盘成功率、战术手册数量。
-- **比赛录入 Match Entry**：填写两队比分、传盘尝试（Attempts）、接盘成功（Completions），勾选本场使用的战术，可附录像链接；保存后同时写入两队记录。
-- **队伍档案 Team Profile**：自动统计
-  - 场次 / 胜平负
-  - 整体传盘成功率（成功 ÷ 尝试）
-  - 战术使用频次排行
-  - 历史比赛记录表（可跳转对手队伍）
-- **动态战术板 Animated Playbook**：每套战术四阶段动画（站位 → 跑位 → 传盘 → 接盘），附分步讲解与要点；Revolver 内置 23 套来自公开录像的战术，并保留对应录像跳转链接。
+- **队伍数据库 Team Database**：列出所有队伍，卡片显示场次、传盘成功率、战术手册数量。
+- **提交比赛视频 Match Submission**：填写视频链接与双方队名；队伍不存在自动建库，已存在则并入其档案。
+- **队伍档案 Team Profile**：自动统计场次 / 胜平负、整体传盘成功率、战术使用频次、突出队员排名（接盘 / 助攻 / 失误 / 个人传盘成功率）。
+- **动态战术板 Animated Playbook**：每套战术四阶段动画（站位 → 跑位 → 传盘 → 接盘），附分步讲解与要点；Revolver 内置 23 套来自公开录像的战术与录像跳转链接。
 - **添加队伍 Add Team**：可新建队伍，逐步积累它自己的比赛数据。
 
-## 技术 Tech
+## 目录结构 Structure
 
-- 纯前端单文件：`index.html`，内联 CSS / 原生 JavaScript，无框架、无构建工具。
-- 数据持久化：浏览器 `localStorage`（键 `frisbee_teams_v1`）。
-- 路由：页面内 hash 路由（`#/`、`#/teams`、`#/team/<id>`、`#/match/new`、`#/play/<team>/<play>`）。
+```
+├── index.html            # 前端静态站点（GitHub Pages）
+├── server/               # 后端骨架：REST API + 数据库 + 分析流水线
+└── docs/ARCHITECTURE.md  # 架构说明、数据模型、待接入模块
+```
 
 ## 本地运行 Run Locally
 
-直接用浏览器打开 `index.html` 即可，无需服务器或依赖安装。
+**前端**：直接用浏览器打开 `index.html`（无后端时数据保存在浏览器 localStorage）。
+
+**后端**：
+
+```bash
+cd server
+npm install
+npm start          # http://localhost:3000
+```
+
+前端默认请求同源 `/api`；后端部署到独立域名时，在前端设置 `window.__API_BASE__`（见 `docs/ARCHITECTURE.md`）。
 
 ## GitHub 仓库与在线地址
 
@@ -31,17 +39,18 @@ Revolver 只是其中一支内置队伍，Machine 为示例占位队伍；录入
 - 在线站点 GitHub Pages：https://pyp202606.github.io/frisbee-tactics-analysis/
 - 分支：`main`，Pages 源为 `main` 分支根目录 `/`。
 
-后续更新本地文件后推送：
+后续更新推送：
 
 ```bash
 cd frisbee-tactics-analysis
-git add index.html README.md
+git add .
 git commit -m "更新站点"
 git push origin main
 ```
 
-## 说明与限制 Notes
+## 当前状态与限制 Notes
 
-- 站点为纯前端演示：**不能自动解析视频识别传盘**；比赛数据由人工录入，网站据此计算成功率与战术频率。
-- 录像文件本身不进入浏览器存储，仅保存链接；内置战术板为教学示意动画，跑位路线依据阵型与战术代号重建。
-- 清空浏览器站点数据后，`localStorage` 中的比赛记录会被移除；如需长期存档，可后续导出为 JSON 备份。
+- **后端为骨架**：`server/` 已打通「提交链接 → 自动建队 → 入队 → 回写报告 → 队伍聚合」的完整链路；分析引擎当前是 `stub` 占位，传盘识别、球员识别、战术推断等计算机视觉模块待接入（接口与数据模型已预留）。
+- 纯静态前端无法解析视频；自动统计必须依赖后端流水线。录像文件本身不进浏览器存储，仅保存链接。
+- 内置战术板为教学示意动画，跑位路线依据阵型与战术代号重建。
+- 清空浏览器站点数据后，localStorage 中的本地草稿会被移除；正式数据以后端数据库为准。
