@@ -1,15 +1,19 @@
 import express, { Router } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as db from '../db.js';
 import { newMatch } from '../models.js';
 import { enqueue } from '../queue.js';
 import { newId } from '../models.js';
 import { computeReport } from '../analyzer/engine.js';
 
-const router = Router();
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'data', 'uploads');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const router = Router();
 
 function normalizeTeam(input) {
   if (!input) return null;

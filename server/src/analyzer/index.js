@@ -17,11 +17,12 @@ import { resolveSource, extractFrames } from './extract.js';
 import { computeReport } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DETECTOR = path.join(__dirname, '..', '..', 'cv', 'detect.py');
+const DETECTOR = process.env.DETECTOR_PATH || path.join(__dirname, '..', '..', 'cv', 'detect.py');
+const PYTHON_BIN = process.env.PYTHON_BIN || 'python3';
 
 function runDetector(videoFile) {
   return new Promise((resolve, reject) => {
-    const py = spawn('python3', [DETECTOR, videoFile, '--fps', '5'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const py = spawn(PYTHON_BIN, [DETECTOR, videoFile, '--fps', '5'], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     py.stdout.on('data', (d) => (out += d));

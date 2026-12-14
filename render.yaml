@@ -1,0 +1,12 @@
+# Render 部署配置：连接本仓库后自动构建后端 Docker 服务。
+# 免费套餐冷启动约 30–60 秒；文件系统为临时存储，重启后 db.json 与上传视频会清空。
+services:
+  - type: web
+    name: frisbee-tactics-analysis-api
+    runtime: docker
+    dockerfilePath: server/Dockerfile
+    dockerContext: server
+    plan: free
+    envVars:
+      - key: CORS_ORIGIN
+        value: "*"

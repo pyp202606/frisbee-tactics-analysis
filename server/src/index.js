@@ -11,9 +11,10 @@ import { analyzeMatch, analyzeVideo } from './analyzer/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const UPLOAD_DIR = process.env.UPLOAD_DIR || new URL('../data/uploads', import.meta.url).pathname;
+const HOST = process.env.HOST || '0.0.0.0';
+const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 
-app.use(cors());
+app.use(cors({ origin: CORS_ORIGIN === '*' ? true : CORS_ORIGIN.split(',').map((s) => s.trim()) }));
 app.use(express.json({ limit: '2mb' }));
 
 registerProcessor(async (job) => {
@@ -30,6 +31,6 @@ app.use('/api/matches', matchesRouter);
 
 app.use((_req, res) => res.status(404).json({ error: 'not found' }));
 
-app.listen(PORT, () => {
-  console.log(`[server] listening on http://localhost:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`[server] listening on http://${HOST}:${PORT}`);
 });

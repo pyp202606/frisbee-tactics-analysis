@@ -100,5 +100,8 @@ window.__API_BASE__ = 'https://你的后端地址';
 ## 部署提示
 
 - 前端：GitHub Pages（仓库根目录 `index.html`）。
-- 后端：可部署到 Render / Railway / Fly / 云主机；需允许前端域名的 CORS（`cors` 中间件已开启）。
-- 自动视频分析依赖算力与模型，建议异步任务 + 队列，不要在页面请求里同步跑 CV。
+- 后端：仓库提供 `render.yaml`（Render 蓝图）与 `server/Dockerfile`（Node 22 + 系统 Python OpenCV/NumPy + ffmpeg）；也可在任意 Docker 主机或云主机运行。
+- CORS 默认全开；上线建议把 `CORS_ORIGIN` 设为 Pages 域名。
+- 可用环境变量：`PORT`、`HOST`、`CORS_ORIGIN`、`DATA_DIR`、`PYTHON_BIN`、`DETECTOR_PATH`。
+- 自动视频分析依赖算力与模型，已走异步队列，不在页面请求里同步跑 CV。
+- 免费/临时主机文件系统易失，`db.json` 与上传视频重启后清空；长期使用需接外部数据库与对象存储。

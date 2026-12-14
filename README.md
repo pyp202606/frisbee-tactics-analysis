@@ -15,7 +15,9 @@
 
 ```
 ├── index.html            # 前端静态站点（GitHub Pages）
+├── render.yaml           # Render 蓝图部署配置（Docker 后端）
 ├── server/
+│   ├── Dockerfile        # 后端镜像：Node 22 + Python OpenCV + ffmpeg
 │   ├── src/              # Node + Express API、数据库、事件引擎
 │   └── cv/               # Python OpenCV 视频分析原型
 └── docs/ARCHITECTURE.md  # 架构说明、数据模型、改进方向
@@ -35,6 +37,41 @@ npm start          # http://localhost:3000
 ```
 
 前端默认请求同源 `/api`；后端部署到独立域名时，在前端设置 `window.__API_BASE__`（见 `docs/ARCHITECTURE.md`）。
+
+## 部署后端 Deploy Backend
+
+前端 Pages 是纯静态站点，自动分析必须把 `server/` 部署到能运行 Node + Python(OpenCV) + ffmpeg 的主机。
+
+**方式一：Render（推荐，免费套餐）**
+
+仓库根目录已提供 `render.yaml`：在 Render 中新建 **Blueprint / Web Service**，连接本仓库，识别到 `render.yaml` 后以 `server/Dockerfile` 构建（镜像内已装好 Python OpenCV、NumPy、ffmpeg）。部署完成后得到形如 `https://<service>.onrender.com` 的后端地址。
+
+**方式二：任意 Docker 主机**
+
+```bash
+cd server
+docker build -t frisbee-api .
+docker run -p 3000:3000 -e CORS_ORIGIN='https://pyp202606.github.io' frisbee-api
+```
+
+**环境变量**
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `PORT` | `3000` | 监听端口 |
+| `HOST` | `0.0.0.0` | 监听地址 |
+| `CORS_ORIGIN` | `*` | 允许的前端来源，逗号分隔；上线建议填 Pages 域名 |
+| `DATA_DIR` | `server/data` | JSON 数据库与上传视频目录 |
+| `PYTHON_BIN` | `python3` | Python 解释器路径 |
+| `DETECTOR_PATH` | `server/cv/detect.py` | CV 检测器脚本路径 |
+
+**把前端接到后端**：后端上线后，在 `index.html` 顶部把 `window.__API_BASE__` 设为后端地址（或在浏览器控制台先验证），例如：
+
+```js
+window.__API_BASE__ = 'https://<service>.onrender.com';
+```
+
+> 注意：免费/临时主机的文件系统是临时存储，重启或重新部署后 `db.json` 与上传视频会清空；长期使用需接外部数据库（PostgreSQL 等）并把视频存对象存储。
 
 ## GitHub 仓库与在线地址
 
